@@ -29,28 +29,78 @@ REST API that stores records with full version history. Every update creates a *
 - Every version response contains `isLatest` and `editable` flags.
 
 ## 5. API Endpoints
-Base URL: `/api`. All endpoints except register/login/health need header `Authorization: Bearer <token>`.
 
-### Auth
-| Method | Endpoint | Body | Access |
-|---|---|---|---|
-| POST | `/auth/register` | `name, email, password, role (EDITOR/VIEWER)` | Public |
-| POST | `/auth/login` | `email, password` | Public |
-| GET | `/auth/me` | – | Any logged-in user |
+**Base URL:** `https://version-controlled-record-management.onrender.com`
 
-### Records
-| Method | Endpoint | Description | Access |
-|---|---|---|---|
-| POST | `/records` | Create record (version 1). Body: `title, description, category` | EDITOR |
-| GET | `/records` | List all records (latest version of each) | EDITOR, VIEWER |
-| GET | `/records/:id` | Get latest version | EDITOR, VIEWER |
-| PUT | `/records/:id` | Update → creates new version. Body: any of `title, description, category`, optional `changeNote`, `baseVersion` | EDITOR |
-| GET | `/records/:id/versions` | Version history, ordered v1 → vN | EDITOR, VIEWER |
-| GET | `/records/:id/versions/:n` | One specific version | EDITOR, VIEWER |
-| PUT / PATCH / DELETE | `/records/:id/versions/:n` | Always rejected (old version → 403, latest → 405 "use PUT /records/:id") | EDITOR |
+Protected endpoints need the header `Authorization: Bearer <token>`. Bodies are JSON.
 
-### Misc
-`GET /api/health` → server + database status.
+| # | Method | Endpoint | Access | Purpose | Success |
+|---|---|---|---|---|---|
+| 1 | GET | `/api/health` | Public | Server and database status | 200 |
+| 2 | POST | `/api/auth/register` | Public | Register a user | 201 |
+| 3 | POST | `/api/auth/login` | Public | Log in, get JWT | 200 |
+| 4 | GET | `/api/auth/me` | Logged in | Current user | 200 |
+| 5 | POST | `/api/records` | EDITOR | Create record (version 1) | 201 |
+| 6 | GET | `/api/records` | EDITOR, VIEWER | List records (latest version of each) | 200 |
+| 7 | GET | `/api/records/:id` | EDITOR, VIEWER | Latest version of one record | 200 |
+| 8 | PUT | `/api/records/:id` | EDITOR | Update (creates a new version) | 200 |
+| 9 | GET | `/api/records/:id/versions` | EDITOR, VIEWER | Version history, v1 to latest | 200 |
+| 10 | GET | `/api/records/:id/versions/:versionNumber` | EDITOR, VIEWER | One specific version | 200 |
+| 11 | PUT | `/api/records/:id/versions/:versionNumber` | EDITOR | Always rejected | 403 / 405 |
+| 12 | PATCH | `/api/records/:id/versions/:versionNumber` | EDITOR | Always rejected | 403 / 405 |
+| 13 | DELETE | `/api/records/:id/versions/:versionNumber` | EDITOR | Always rejected | 403 |
+
+For 11 and 12, an old version returns 403 and the latest version returns 405 (use endpoint 8).
+
+### Request bodies
+
+**Register** (`role` is `EDITOR` or `VIEWER`, default `VIEWER`; password needs 6+ characters)
+```json
+{ "name": "Editor One", "email": "editor@test.com", "password": "123456", "role": "EDITOR" }
+```
+
+**Login**
+```json
+{ "email": "editor@test.com", "password": "123456" }
+```
+
+**Create record** (`title` is required, `changeNote` is optional)
+```json
+{ "title": "Policy Document", "description": "First draft", "category": "Legal" }
+```
+
+**Update record** (send only the fields to change; `changeNote` and `baseVersion` are optional)
+```json
+{ "description": "Second draft", "changeNote": "Edited description", "baseVersion": 1 }
+```
+
+### Sample responses
+
+Register and login
+```json
+{ "success": true, "token": "<jwt>", "user": { "id": "...", "name": "Editor One", "email": "editor@test.com", "role": "EDITOR" } }
+```
+
+Create record
+```json
+{ "success": true, "record": { "recordId": "...", "versionNumber": 1, "title": "Policy Document", "description": "First draft", "category": "Legal", "changeNote": "Initial version", "createdBy": "...", "timestamp": "...", "isLatest": true, "editable": true, "totalVersions": 1 } }
+```
+
+Editing an old version
+```json
+{ "success": false, "message": "Version 1 is read-only. Only the latest version (v2) can be edited." }
+```
+
+### Error codes
+
+| Code | Meaning |
+|---|---|
+| 400 | Missing or invalid input, or no changes in an update |
+| 401 | Token missing, invalid or expired; wrong login details |
+| 403 | Role not allowed, or old version is read-only |
+| 404 | Record, version or route not found |
+| 405 | Direct overwrite of the latest stored version |
+| 409 | Email already registered, or `baseVersion` is not the latest |
 
 ## 6. Database Schema (MongoDB collections)
 **users**
@@ -70,8 +120,8 @@ unique index: { record: 1, versionNumber: 1 }
 
 ## 7. Run Locally
 ```bash
-git clone <your-repo-url>
-cd fsd43-backend
+git clone https://github.com/saminenisathwika-rgb/Version-Controlled-Record-Management-System-backend.git
+cd Version-Controlled-Record-Management-System-backend
 npm install
 cp .env.example .env      # then edit values (Windows: copy .env.example .env)
 npm run dev               # or: npm start
@@ -115,5 +165,4 @@ curl -X PUT localhost:5000/api/records/RECORD_ID/versions/1 -H "Content-Type: ap
 
 ## 9. Live Links
 - Backend: https://version-controlled-record-management.onrender.com
-
 - Frontend: https://version-controlled-record-management-wi0t.onrender.com
