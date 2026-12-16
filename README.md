@@ -114,11 +114,6 @@ curl -X PUT localhost:5000/api/records/RECORD_ID/versions/1 -H "Content-Type: ap
 4. Add environment variables: `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_ORIGIN` (your frontend URL).
 
 ## 9. Live Links
-- Frontend: _add link_
-- Backend: _add link_
-- GitHub: _add link_
-
-_Prepared for FSD-43 — Version-Controlled Record Management System._
-
-## Live Links
 - Backend: https://version-controlled-record-management.onrender.com
+
+- Frontend: https://version-controlled-record-management-wi0t.onrender.com
